@@ -1,0 +1,14 @@
+{
+  "appId": "com.barqeed.app",
+  "appName": "Barqeed",
+  "webDir": "www",
+  "server": {
+    "url": "https://barqeed.web.app",
+    "cleartext": false,
+    "allowNavigation": ["barqeed.web.app", "*.firebaseapp.com", "*.googleapis.com"]
+  },
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  }
+}
