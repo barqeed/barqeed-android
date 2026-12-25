@@ -24,6 +24,9 @@ grep -q 'LEANBACK_LAUNCHER' "$MAN" || { echo "تعذر إضافة LEANBACK_LAUNC
 # رؤية خدمة التعرف على الكلام (أندرويد 11 فأعلى)
 grep -q 'android.speech.RecognitionService' "$MAN" || sed -i 's#<application#<queries>\n        <intent>\n            <action android:name="android.speech.RecognitionService" />\n        </intent>\n    </queries>\n    <application#' "$MAN"
 
+# لوحة مفاتيح النظام: تصغير الصفحة بدل تغطية الحقل
+grep -q 'windowSoftInputMode' "$MAN" || sed -i 's#<activity#<activity android:windowSoftInputMode="adjustResize"#' "$MAN"
+
 # بانر الشاشة الرئيسية للتلفاز (320x180)
 mkdir -p android/app/src/main/res/drawable
 BN="android/app/src/main/res/drawable/tv_banner.png"
