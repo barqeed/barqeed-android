@@ -14,7 +14,11 @@ fi
 npx cap add android
 bash scripts/patch-android.sh
 npx cap sync android
+# توقيع ثابت: بدونه يولّد كل تشغيل مفتاحًا جديدًا فيرفض الهاتف التحديث فوق النسخة المثبّتة
+mkdir -p "$HOME/.android" && cp keystore/debug.keystore "$HOME/.android/debug.keystore"
 (cd android && ./gradlew assembleDebug --no-daemon)
 cp android/app/build/outputs/apk/debug/app-debug.apk "$OUT"
+AS=$(ls -d "${ANDROID_HOME:-/usr/local/lib/android/sdk}"/build-tools/*/apksigner 2>/dev/null | tail -1 || true)
+[ -n "$AS" ] && "$AS" verify --print-certs "$OUT" | head -3 || true
 cp /tmp/capacitor.base.json capacitor.config.json
 echo "تم بناء $OUT"

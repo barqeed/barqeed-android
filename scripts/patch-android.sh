@@ -27,6 +27,30 @@ grep -q 'android.speech.RecognitionService' "$MAN" || sed -i 's#<application#<qu
 # لوحة مفاتيح النظام: تصغير الصفحة بدل تغطية الحقل
 grep -q 'windowSoftInputMode' "$MAN" || sed -i 's#<activity#<activity android:windowSoftInputMode="adjustResize"#' "$MAN"
 
+# رابط عميق لعودة دخول Google من المتصفح: barqeed://auth
+if ! grep -q 'android:scheme="barqeed"' "$MAN"; then
+  python3 - "$MAN" <<'PY'
+import sys
+p=sys.argv[1]; s=open(p,encoding='utf-8').read()
+f='''
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="barqeed" android:host="auth" />
+            </intent-filter>
+        '''
+i=s.index('</activity>')
+open(p,'w',encoding='utf-8').write(s[:i]+f+s[i:])
+PY
+fi
+grep -q 'android:scheme="barqeed"' "$MAN" || { echo "تعذر إضافة رابط barqeed://auth"; exit 1; }
+
+# رقم الإصدار يزيد مع كل بناء كي يقبل الهاتف التحديث
+GR="android/app/build.gradle"
+[ -f "$GR" ] && sed -i -E "s/versionCode [0-9]+/versionCode ${GITHUB_RUN_NUMBER:-1}/; s/versionName \"[^\"]*\"/versionName \"1.${GITHUB_RUN_NUMBER:-0}\"/" "$GR"
+grep -n "versionCode\|versionName" "$GR" || true
+
 # بانر الشاشة الرئيسية للتلفاز (320x180)
 mkdir -p android/app/src/main/res/drawable
 BN="android/app/src/main/res/drawable/tv_banner.png"

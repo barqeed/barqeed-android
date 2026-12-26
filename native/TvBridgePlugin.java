@@ -5,10 +5,14 @@ import android.app.UiModeManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
+import android.net.Uri;
 import android.os.Bundle;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
+import android.view.View;
+import android.view.inputmethod.InputMethodManager;
+import android.webkit.WebView;
 
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PermissionState;
@@ -22,8 +26,8 @@ import com.getcapacitor.annotation.PermissionCallback;
 import java.util.ArrayList;
 
 /**
- * جسر التلفاز: كشف جهاز التلفاز، والإملاء الصوتي عبر مايك الريموت (SpeechRecognizer).
- * يُستدعى من الموقع: Capacitor.Plugins.TvBridge.isTv() و listen({lang}).
+ * جسر التلفاز: كشف جهاز التلفاز، فتح لوحة مفاتيح النظام، والإملاء الصوتي عبر مايك الريموت.
+ * يُستدعى من الموقع: Capacitor.Plugins.TvBridge.isTv() و showKeyboard() و listen({lang}).
  */
 @CapacitorPlugin(
     name = "TvBridge",
@@ -38,6 +42,58 @@ public class TvBridgePlugin extends Plugin {
         boolean tv = um != null && um.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION;
         JSObject r = new JSObject();
         r.put("tv", tv);
+        call.resolve(r);
+    }
+
+    /** يفتح لوحة مفاتيح النظام للحقل المُركَّز عليه في الصفحة (للريموت). */
+    @PluginMethod
+    public void showKeyboard(PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            try {
+                WebView wv = getBridge().getWebView();
+                wv.requestFocus();
+                InputMethodManager imm = (InputMethodManager) getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
+                if (imm != null) {
+                    boolean ok = imm.showSoftInput((View) wv, InputMethodManager.SHOW_IMPLICIT);
+                    if (!ok) imm.toggleSoftInput(InputMethodManager.SHOW_FORCED, 0);
+                }
+                call.resolve();
+            } catch (Exception e) {
+                call.reject("keyboard", "keyboard");
+            }
+        });
+    }
+
+    /** اعتماد Google العائد من المتصفح عبر الرابط العميق barqeed://auth (تضعه MainActivity). */
+    public static volatile String pendI, pendA, pendN;
+
+    /** يفتح رابطًا في متصفح النظام (لدخول Google خارج الـ WebView). */
+    @PluginMethod
+    public void openExternal(PluginCall call) {
+        String url = call.getString("url", "");
+        if (url == null || !url.startsWith("https://barqeed.web.app/")) { call.reject("url", "url"); return; }
+        try {
+            Intent it = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(it);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("nobrowser", "nobrowser");
+        }
+    }
+
+    /** يُرجع الاعتماد المنتظر مرة واحدة ثم يمسحه. */
+    @PluginMethod
+    public void takeAuth(PluginCall call) {
+        JSObject r = new JSObject();
+        synchronized (TvBridgePlugin.class) {
+            if (pendI != null) {
+                r.put("i", pendI);
+                r.put("a", pendA == null ? "" : pendA);
+                r.put("n", pendN == null ? "" : pendN);
+                pendI = null; pendA = null; pendN = null;
+            }
+        }
         call.resolve(r);
     }
 
